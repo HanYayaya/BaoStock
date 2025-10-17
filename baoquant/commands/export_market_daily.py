@@ -181,6 +181,8 @@ def run(types: Optional[str] = None, start: Optional[str] = None, end: Optional[
 
     fields = "date,code,open,high,low,close,volume,amount"
 
+    index_rows: List[dict] = []  # 收集索引条目
+
     for code, _name in symbols:
         krs = bs.query_history_k_data_plus(
             code,
@@ -210,6 +212,15 @@ def run(types: Optional[str] = None, start: Optional[str] = None, end: Optional[
         out_csv = base / f"{code.replace('.', '_')}_{safe_name}_{start_s.replace('-', '')}_{end_s.replace('-', '')}.csv"
         df.to_csv(out_csv, index=False, encoding="utf-8-sig")
         log.info("written %s rows=%d", out_csv, len(df))
+
+        # 收集索引
+        index_rows.append({"code": code, "name": _name, "filename": out_csv.name})
+
+    # 写出索引文件
+    if index_rows:
+        idx_path = base / "Index.csv"
+        pd.DataFrame(index_rows, columns=["code", "name", "filename"]).to_csv(idx_path, index=False, encoding="utf-8-sig")
+        log.info("written index: %s (rows=%d)", idx_path, len(index_rows))
 
     log.info("export done to: %s", base)
     return base
